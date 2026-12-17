@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-DiscsAnalyzer — a WinDirStat/TreeSize-style disk usage analyzer for Windows, Python 3.11+ (the local `.venv` is 3.12) with `customtkinter` + styled `ttk.Treeview`, `psutil` (drive list) and `send2trash` (deletion). UI strings are in English; README is in Polish. The folder is **not a git repository** yet.
+DiscsAnalyzer — a WinDirStat/TreeSize-style disk usage analyzer for Windows, Python 3.11+ (the local `.venv` is 3.12) with `customtkinter` + styled `ttk.Treeview`, `psutil` (drive list) and `send2trash` (deletion). UI strings are in English; README is in Polish. Git repository on branch `main` since 2026-12-17.
 
 ## Commands
 
@@ -34,11 +34,18 @@ No linter/formatter is configured. Tests are plain `unittest` (no pytest in the 
 
 ## Working with Antigravity CLI (Gemini)
 
-Claude leads; Gemini (`agy`) executes well-specified tasks. This repo follows the same rules as `../FileSynchronizer/docs/orkiestracja.md` and `../3DHomeBuildAndView`, but **the tooling is not set up here yet**: there is no git repo (worktrees are required), no `tools/zlec-gemini.mjs`, `tools/zlecenia/` or `docs/plany/`. Until it is, do not delegate. Once ported, the rules are:
+Claude leads; Gemini (`agy`) executes well-specified tasks. Full rules (Polish): `docs/orkiestracja.md`; rules appended to every order: `tools/agy/zasady-zlecenia.md`; order descriptions: `tools/zlecenia/<id>.md`; task state: plans in `docs/plany/`.
+
+```powershell
+node tools/zlec-gemini.mjs --zadanie T1 --opis tools/zlecenia/T1.md --pliki "tests/test_x.py"
+node tools/zlec-gemini.mjs --zadanie T1 --sprzataj
+```
+
+Options: `--model`, `--poprawki`, `--limit`, `--min-limit`. Exit code 0 = ready for review, 2 = failed checks, 1 = refused. Report and transcript sit next to the worktree (`<id>.raport.md`, `<id>.zapis.txt`). `--sprzataj` removes the worktree and branch after review. Run from a desktop session (UI tests open windows). Rules:
 
 - Delegate only tasks where the executor reads/writes much more than the spec and review cost: new tests, a pure helper in `utils.py`/`models.py`, repetitive edits, summarising large files. Small fixes in a file Claude already has open are not delegated.
 - `agy` works only in its own worktree (`%USERPROFILE%\.agy-worktrees\DiscsAnalyzer\<id>`, outside OneDrive) on branch `agy/<id>`, made from the last commit — commit before delegating.
 - Each order lists the files it may change; the script checks `git diff` against that list and runs the tests itself (here: `python -m unittest discover -s tests` with the main `.venv` interpreter, since the sandbox has no network for `pip install`). The executor's own "tests pass" proves nothing.
-- Claude-only files: agent instructions (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), `tools/`, `scanner.py`, `ui/main_window.py` and the deletion paths (`_handle_context_delete`, `move_to_recycle_bin`) — they tie the modules together or decide what gets deleted on the user's disk.
+- Claude-only files (the script refuses them): agent instructions (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), `tools/`, `docs/orkiestracja.md`, `.gitignore`, `requirements.txt`, `run.bat`, `scanner.py`, `ui/main_window.py`. Deletion paths may sit in a delegated file, but the order fails if `move_to_recycle_bin` / `open_in_explorer` (`utils.py`) or `_handle_context_delete` (both views) differ from the base commit, or if app code gains a new `send2trash` / `os.remove` / `shutil.rmtree` / `unlink` call.
 - Only Claude merges to `main`, after reading `git diff main...agy/<id>` and running the tests. Task state lives in a plan under `docs/plany/` (`[ ]` / `[~]` / `[?]` / `[x]`).
 - Order descriptions never contain real user paths or drive names.
