@@ -3,7 +3,7 @@
 //   [--model gemini-4-carbon-high] [--poprawki 1] [--limit 30m] [--min-limit 15]
 // node tools/zlec-gemini.mjs --zadanie T1 --sprzataj   (po odbiorze)
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, cpSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, basename } from 'node:path';
 
@@ -78,8 +78,10 @@ if (!left.length) fail('nie udało się odczytać limitu z „agy usage”:\n' +
 if (Math.min(...left) < minLimit) fail(`limit Gemini: zostało ${Math.min(...left)}%, próg ${minLimit}%`);
 
 // 2. Worktree z ostatniego commita
-const python = join(root, '.venv', 'Scripts', 'python.exe');
-if (!existsSync(python)) fail(`brak interpretera ${python} (utwórz .venv w głównym folderze)`);
+const cfgPath = join(root, '.venv', 'pyvenv.cfg'), sitePackages = join(root, '.venv', 'Lib', 'site-packages');
+if (!existsSync(cfgPath) || !existsSync(sitePackages)) fail(`brak ${join(root, '.venv')} (utwórz .venv w głównym folderze)`);
+const basePython = join(readFileSync(cfgPath, 'utf8').match(/^home\s*=\s*(.+)$/m)?.[1].trim() ?? '', 'python.exe');
+if (!existsSync(basePython)) fail(`brak bazowego interpretera z pyvenv.cfg: ${basePython}`);
 const base = git(root, 'rev-parse', 'HEAD').out.trim(), branch = `agy/${args.zadanie}`;
 const dirty = git(root, 'status', '--porcelain', '--untracked-files=no').out.trim();
 if (dirty) console.log('UWAGA: niezatwierdzone zmiany w głównym folderze nie trafią do worktree.');
@@ -89,12 +91,19 @@ if (existsSync(wt)) fail(`worktree już istnieje: ${wt}`);
 const add = git(root, 'worktree', 'add', '-b', branch, wt, base);
 if (add.code) fail(add.out);
 
+// Własne .venv w worktree (ignorowane przez git), bo piaskownica agy nie wpuszcza do .venv głównego folderu, a sieci na pip nie ma:
+// venv z bazowego Pythona + kopia pakietów z .venv głównego folderu (bez pip).
+const venv = run(basePython, ['-m', 'venv', '--without-pip', join(wt, '.venv')], { timeout: 5 * 60000 });
+if (venv.code) fail('nie udało się utworzyć .venv w worktree:\n' + venv.out.slice(-1500));
+for (const e of readdirSync(sitePackages)) if (!/^(pip|_distutils_hack|distutils-precedence\.pth)/i.test(e))
+    cpSync(join(sitePackages, e), join(wt, '.venv', 'Lib', 'site-packages', e), { recursive: true });
+const python = join(wt, '.venv', 'Scripts', 'python.exe');
+
 // 3. Praca wykonawcy
 const rules = readFileSync(join(root, 'tools/agy/zasady-zlecenia.md'), 'utf8');
 const task = readFileSync(join(root, args.opis), 'utf8');
-// Pakietów nie instaluje się w worktree (piaskownica agy nie ma sieci): testy idą na interpreterze z .venv głównego folderu.
 // agy dopuszcza polecenia tylko w dokładnym brzmieniu; dostęp poza worktree wyłączony na czas zlecenia
-const testCmd = `${python} -m unittest discover -s tests`;
+const testCmd = '.venv\\Scripts\\python.exe -m unittest discover -s tests';
 const commands = [testCmd, 'git status', 'git diff'];
 const settings = JSON.stringify({ allowNonWorkspaceAccess: false, permissions: { allow: commands.map(c => `command(${c})`) } });
 const files = `\n\n## Pliki, które wolno zmienić\n${allowed.map(f => '- `' + f + '`').join('\n')}\n\n## Polecenia, które możesz uruchomić (dokładnie w tym brzmieniu, inne zostaną odrzucone)\n${commands.map(c => '- `' + c + '`').join('\n')}\n`;

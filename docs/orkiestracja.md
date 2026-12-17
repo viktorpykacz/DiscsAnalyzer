@@ -36,8 +36,8 @@ Opcje: `--model` (domyślnie `gemini-4-carbon-high`), `--poprawki 1` (ile razy o
 
 Skrypt:
 1. odmawia, jeśli lista plików zawiera plik zarezerwowany dla Claude albo gdy limit Gemini (`agy usage`) spadł poniżej 15%,
-2. tworzy worktree i gałąź; pakietów nie instaluje (piaskownica `agy` nie ma sieci), testy idą na interpreterze z `.venv` głównego folderu,
-3. do opisu dopisuje wspólne zasady z `tools/agy/zasady-zlecenia.md` i uruchamia `agy` bez okna, w trybie edycji, w piaskownicy i bez `--dangerously-skip-permissions`; wolno mu uruchomić tylko `<repo>\.venv\Scripts\python.exe -m unittest discover -s tests`, `git status`, `git diff`,
+2. tworzy worktree i gałąź, a w nim własne `.venv` (ignorowane przez git): venv z bazowego Pythona (`home` z `.venv\pyvenv.cfg` głównego folderu) i kopia pakietów z `.venv\Lib\site-packages` głównego folderu, bez pip. Piaskownica `agy` nie ma sieci na `pip install` ani dostępu do `.venv` głównego folderu,
+3. do opisu dopisuje wspólne zasady z `tools/agy/zasady-zlecenia.md` i uruchamia `agy` bez okna, w trybie edycji, w piaskownicy i bez `--dangerously-skip-permissions`; wolno mu uruchomić tylko `.venv\Scripts\python.exe -m unittest discover -s tests`, `git status`, `git diff` (`git` w piaskownicy zwykle nie działa, bo metadane worktree leżą w `.git` głównego folderu),
 4. sprawdza listę plików, chronione funkcje usuwające i testy; jeśli testy nie przejdą, oddaje wykonawcy wynik (domyślnie raz, `--poprawki`),
 5. robi commit na gałęzi i wypisuje krótki raport; pełny zapis rozmowy zostaje w `<worktree>.zapis.txt`, raport w `<worktree>.raport.md`. Kod wyjścia 0 = do odbioru, 2 = nieudane, 1 = odmowa lub błąd skryptu.
 

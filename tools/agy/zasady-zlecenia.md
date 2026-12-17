@@ -10,7 +10,7 @@ Pracujesz jako wykonawca w osobnej kopii repozytorium DiscsAnalyzer (git worktre
 - Kod: Python 3.12, podpowiedzi typów jak w istniejących plikach, komunikaty w interfejsie po angielsku. Styl jak w sąsiednich plikach.
 - Testy: zwykły `unittest` w `tests/` (bez pytest). Pliki i foldery testowe twórz tylko w `tempfile.mkdtemp()` / `tempfile.TemporaryDirectory()` i usuwaj je po teście. Nigdy nie skanuj ani nie usuwaj prawdziwych dysków i folderów użytkownika. Nowe testy logiki nie tworzą okien Tk, chyba że zlecenie mówi inaczej.
 - Nie zgaduj tego, czego zlecenie nie określa. Wybierz najprostsze rozwiązanie i nazwij je w raporcie.
-- Przed końcem uruchom testy poleceniem z listy i popraw błędy, za które odpowiadasz. Jeśli piaskownica nie pozwoli ich uruchomić, napisz to w raporcie: skrypt i tak sprawdzi wynik.
+- Przed końcem uruchom testy poleceniem z listy i popraw błędy, za które odpowiadasz. Jeśli piaskownica nie pozwoli ich uruchomić, napisz to w raporcie: skrypt i tak sprawdzi wynik. Testy tworzące junction (`mklink /J`, np. w `test_regressions.py`) w piaskownicy nie przechodzą z braku uprawnień: nie poprawiaj ich, skrypt uruchamia je poza piaskownicą. `git status` / `git diff` w piaskownicy zwykle nie działają (metadane worktree są poza folderem).
 
 Ostatnia wiadomość to raport, najwyżej 15 linii:
 1. Zrobione: jedno zdanie.

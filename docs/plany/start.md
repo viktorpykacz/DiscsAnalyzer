@@ -8,7 +8,7 @@ Stany: `[ ]` do zrobienia, `[~]` w trakcie (gałąź), `[?]` czeka na odbiór, `
 
 | # | Stan | Wyk. | Zadanie | Pliki |
 |---|---|---|---|---|
-| T0 | [ ] | G | **Próbne zlecenie**: testy `format_time` i `truncate_path`. Opis: `tools/zlecenia/T0.md`. Sprawdza obieg worktree → piaskownica → testy → raport → `--sprzataj`. | `tests/test_utils_format.py` (nowy) |
+| T0 | [x] | G | **Próbne zlecenie**: testy `format_time` i `truncate_path`. Opis: `tools/zlecenia/T0.md`. Sprawdza obieg worktree → piaskownica → testy → raport → `--sprzataj`. 2026-12-17: obieg działa (24/24 testów), gałąź usunięta bez scalania — to była tylko próba. | `tests/test_utils_format.py` (nowy) |
 
 ## Etap A: znane błędy (z `CLAUDE.md`)
 Wszystkie dotykają skanera, `main_window.py` albo ścieżek usuwania, więc robi Claude. Testy regresji do nich może potem napisać Gemini.
